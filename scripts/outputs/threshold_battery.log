@@ -1,6 +1,7 @@
 [PASS] N=10 post-fix: threshold is 6 got 6
 [PASS] N=10 post-fix: 6 yes-votes do NOT pass 
 [PASS] N=10 post-fix: 7 yes-votes pass 
+[PASS] N=10 post-fix: 8 yes-votes DO pass (pinned test :1007 expects no majority) 
 [PASS] N=10 pre-fix: threshold is 7 (floor(10*204/256)) got 7
 [PASS] N=10 pre-fix: 7 yes-votes pass (>=) 
 [PASS] N=1 post-fix: threshold is 1 

@@ -1,5 +1,5 @@
 ===== rule_harness =====
-RULE HARNESS: source=~/workspace/postfiatd-amendment/postfiatd
+RULE HARNESS: source=~/workspace/postfiatd-0085a1f
 [PASS] A01 include/xrpl/protocol/SystemParameters.h:83 :: pre-fix ratio declared (204/256 on the preceding line) | constexpr std::ratio<204, 256> preFixAmendmentMajorityCalcThreshold;
 [PASS] A02 include/xrpl/protocol/SystemParameters.h:83 :: pre-fix ratio is 204/256 | constexpr std::ratio<204, 256> preFixAmendmentMajorityCalcThreshold;
 [PASS] A03 include/xrpl/protocol/SystemParameters.h:85 :: post-fix ratio is 67/100 (fork diverges from upstream 80/100) | constexpr std::ratio<67, 100> postFixAmendmentMajorityCalcThreshold;
@@ -14,8 +14,8 @@ RULE HARNESS: source=~/workspace/postfiatd-amendment/postfiatd
 [PASS] A12 src/libxrpl/protocol/STObject.cpp:283 :: canonical-order check exists at the OBJECT level | << "Fields in object are not in canonical order";
 [PASS] A13 src/libxrpl/protocol/STObject.cpp:280 :: canonical-order check compares FIELD codes only, not vector entries | fn.fieldCode <= *prevFieldCode)
 [PASS] A14 include/xrpl/protocol/detail/features.macro:104 :: fixAmendmentMajorityCalc is supported and votes DefaultYes | XRPL_FIX    (AmendmentMajorityCalc,      Supported::yes, VoteBehavior::DefaultYes)
-[PASS] A15 src/test/app/AmendmentTable_test.cpp:1178 :: pinned tests state the 67/100 boundary (6-of-10 fails) | // Under postfiatd's 67/100 rule 6 yes-votes do not exceed
-[PASS] A16 src/test/app/AmendmentTable_test.cpp:1179 :: pinned tests state upstream's rule is 80/100 | // the threshold of 6; under upstream's 80/100 rule 8
+[PASS] A15 src/test/app/AmendmentTable_test.cpp:1007 :: pinned tests still state the upstream boundary (2 dissenters, 8 yes-votes) — the test suite predates the 67/100 update | // 10 validators with 2 voting against won't get majority.
+[PASS] A16 src/test/app/AmendmentTable_test.cpp:1053 :: pinned tests' 11-validator case gains majority (9 yes-votes; passes under both 67/100 and 80/100) | // 11 validators with 2 voting against gains majority.
 [PASS] T01 src/xrpld/app/tx/detail/apply.cpp:43 :: checkValidity() entry point exists | std::pair<Validity, std::string>
 [PASS] T02 src/xrpld/app/tx/detail/apply.cpp:93 :: signature verified (fully-canonical gated on amendment) | auto const sigVerify = tx.checkSign(requireCanonicalSig, rules);
 [PASS] T03 src/xrpld/app/tx/detail/apply.cpp:93 :: checkValidity() verifies the signature (checkSign) BEFORE local checks on the ordinary path (the first passesLocalChecks match is the inner-batch branch, not this ordering) | auto const sigVerify = tx.checkSign(requireCanonicalSig, rules);
@@ -31,7 +31,7 @@ RULE HARNESS: source=~/workspace/postfiatd-amendment/postfiatd
 [PASS] T13 src/xrpld/overlay/detail/PeerImp.cpp:1411 :: cluster-sourced txs on a non-validator node skip the signature check (finding F-08 branch, PeerImp.cpp:1411-1428; asserts cluster() AND the non-validator condition AND the skip) | bool checkSignature = true;
 [PASS] P01 src/xrpld/overlay/Message.h:34 :: wire message size cap is 64 MB | constexpr std::size_t maximiumMessageSize = megabytes(64);
 [PASS] P02 src/xrpld/overlay/detail/ProtocolMessage.h:372 :: compressed size capped before allocation | if (header->payload_wire_size >= maximiumMessageSize ||
-[PASS] P03 src/xrpld/overlay/detail/ProtocolMessage.h:373 :: declared uncompressed size capped before allocation (no decompression bomb) | header->uncompressed_size >= maximiumMessageSize)
+[PASS] P03 src/xrpld/overlay/detail/ProtocolMessage.h:373 :: declared uncompressed size capped before allocation (declared size < 64 MB; a small wire payload may still expand to nearly 64 MB) | header->uncompressed_size >= maximiumMessageSize)
 [PASS] P04 src/xrpld/overlay/detail/ProtocolMessage.h:299 :: unknown protobuf fields are discarded, not relayed | m->DiscardUnknownFields();
 [PASS] P05 src/xrpld/overlay/detail/PeerImp.cpp:2439 :: TMValidation rejected below 50 bytes | if (m->validation().size() < 50)
 [PASS] P06 src/xrpld/overlay/detail/PeerImp.cpp:2466 :: peer validations must be in canonical field order | .requireCanonicalOrder = true});
@@ -67,6 +67,7 @@ run_all: rule_harness PASS
 [PASS] N=10 post-fix: threshold is 6 got 6
 [PASS] N=10 post-fix: 6 yes-votes do NOT pass 
 [PASS] N=10 post-fix: 7 yes-votes pass 
+[PASS] N=10 post-fix: 8 yes-votes DO pass (pinned test :1007 expects no majority) 
 [PASS] N=10 pre-fix: threshold is 7 (floor(10*204/256)) got 7
 [PASS] N=10 pre-fix: 7 yes-votes pass (>=) 
 [PASS] N=1 post-fix: threshold is 1 
