@@ -6,7 +6,7 @@
 #                     SHA-256 against scripts/outputs/SHA256SUMS and
 #                     fail the run on any mismatch. The shipped reference
 #                     hashes were produced with the DEFAULT --source path
-#                     (~/workspace/postfiatd-amendment/postfiatd); the
+#                     (~/workspace/postfiatd-0085a1f); the
 #                     rule harness logs that path home-relative (~/...),
 #                     so the header — and the digest — is identical on
 #                     any machine with the default layout. A run with a
@@ -22,7 +22,7 @@
 # individual logs shipped in the repo are REFERENCE outputs from the
 # last full run; re-running regenerates them -- counts are deterministic,
 # the rule-harness header carries the source checkout path home-relative
-# (~/workspace/postfiatd-amendment/postfiatd). Do not
+# (~/workspace/postfiatd-0085a1f). Do not
 # hand-edit a log: re-run.
 # Exit 0 iff every section exits 0 (and, with --verify-digests, every
 # digest matches). All output is printed unedited; pipe through tee to

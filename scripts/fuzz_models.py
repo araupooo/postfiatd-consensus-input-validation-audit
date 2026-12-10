@@ -2,7 +2,7 @@
 """Model-level fuzz harnesses for the three consensus input paths.
 
 Each model is a transliteration of the pinned C++ code (commit
-24c5487d9bfc99171380960e4eeb1543a724cfae) into pure Python, with the
+0085a1ff885d6a446369cf73a4430f75af22be55) into pure Python, with the
 source line cited at every rule. The models fuzz the VALIDATION RULES
 as specified in the source; they are NOT a build of rippled (see
 integration-decision-record.md, decision D-02). Every finding the
@@ -120,10 +120,15 @@ def fuzz_amendments(rng, iterations, corpus):
                         # duplicate injection (the F-02 shape)
                         lst.extend([a] * rng.randint(1, 25))
             validations.append({"signer": v, "amendments": lst})
-        # Occasionally an untrusted validator tries to vote
+        # Occasionally an untrusted validator tries to vote. It carries
+        # the unique UNTRUSTED-AMENDMENT marker (besides the generated
+        # A* ids) so invariant I3 below genuinely tests that untrusted
+        # votes are never counted: any counting of untrusted votes
+        # would put the marker in `counts`.
         if rng.random() < 0.2:
             validations.append(
-                {"signer": "UNTRUSTED", "amendments": amendments})
+                {"signer": "UNTRUSTED",
+                 "amendments": amendments + ["UNTRUSTED-AMENDMENT"]})
         model.record_votes(validations, close_hour=100)
         available, counts = model.get_votes(close_hour=100)
         # Invariant I1: one validator contributes at most 1 vote per amendment.
@@ -149,7 +154,9 @@ def fuzz_amendments(rng, iterations, corpus):
                                     counts[a], available),
                             }))
                     break
-        # Invariant I3: untrusted never counted
+        # Invariant I3: untrusted never counted. The untrusted
+        # validation carries the unique UNTRUSTED-AMENDMENT marker, so
+        # this check fires if untrusted votes are ever counted.
         if counts.get("UNTRUSTED-AMENDMENT", 0) != 0:
             violations.append(("I3 untrusted counted", {}))
         # Invariant I4: expiry — re-check at hour 100+25 (past 24h)

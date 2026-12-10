@@ -5,14 +5,20 @@ Transliterates, with no other logic added:
 
 * ``AmendmentSet::computeThreshold`` and ``AmendmentSet::passes`` in
   src/xrpld/app/misc/detail/AmendmentTable.cpp (pinned commit
-  24c5487d9bfc99171380960e4eeb1543a724cfae, lines 326-380).
+  0085a1ff885d6a446369cf73a4430f75af22be55, lines 326-380).
 * The ratios in include/xrpl/protocol/SystemParameters.h:83 (pre-fix
   204/256) and :85 (post-fix 67/100).
 
 Also cross-checks the boundary expectations stated in the pinned unit
-tests, src/test/app/AmendmentTable_test.cpp (testChangedUNL comment:
-"Under postfiatd's 67/100 rule 6 yes-votes do not exceed the threshold
-of 6" for 10 validators).
+tests, src/test/app/AmendmentTable_test.cpp — at this pin the tests
+still encode the UPSTREAM boundary (testChangedUNL: "10 validators
+with 2 voting against won't get majority", i.e. 8 yes-votes, at
+:1007; the 11-validator case gains majority at :1053). The battery
+shows 8 yes-votes DO pass under the fork's 67/100 rule, so the
+pinned test's first expectation contradicts the fork's own source:
+the test suite lagged the threshold change (the boundary tests were
+updated only in the later postfiatd commit 24c5487d, which GitHub
+does not serve).
 
 Deterministic: no randomness, no I/O beyond stdout. Exit code 0 only
 when every asserted expectation holds.
@@ -70,6 +76,10 @@ def main() -> int:
     check(
         "N=10 post-fix: 7 yes-votes pass",
         passes(7, 10, True) is True,
+    )
+    check(
+        "N=10 post-fix: 8 yes-votes DO pass (pinned test :1007 expects no majority)",
+        passes(8, 10, True) is True,
     )
     check(
         "N=10 pre-fix: threshold is 7 (floor(10*204/256))",

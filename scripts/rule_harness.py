@@ -9,7 +9,7 @@ expression, and whether the pattern must be present or absent. A PASS
 prints the exact file:line that grounds the claim; a FAIL prints the
 claim that did not hold. Exit code 0 only when every check passes.
 
-Pinned commit: 24c5487d9bfc99171380960e4eeb1543a724cfae.
+Pinned commit: 0085a1ff885d6a446369cf73a4430f75af22be55.
 """
 
 import argparse
@@ -64,11 +64,13 @@ CHECKS = [
      r"\s+VoteBehavior::DefaultYes\)", True,
      "fixAmendmentMajorityCalc is supported and votes DefaultYes"),
     ("A15", "src/test/app/AmendmentTable_test.cpp",
-     r"Under postfiatd's 67/100 rule 6 yes-votes do not exceed",
-     True, "pinned tests state the 67/100 boundary (6-of-10 fails)"),
+     r"10 validators with 2 voting against won't get majority", True,
+     "pinned tests still state the upstream boundary (2 dissenters, "
+     "8 yes-votes) — the test suite predates the 67/100 update"),
     ("A16", "src/test/app/AmendmentTable_test.cpp",
-     r"under upstream's 80/100 rule 8", True,
-     "pinned tests state upstream's rule is 80/100"),
+     r"11 validators with 2 voting against gains majority", True,
+     "pinned tests' 11-validator case gains majority (9 yes-votes; "
+     "passes under both 67/100 and 80/100)"),
 
     # --- Transaction-admission path --------------------------------------
     ("T01", "src/xrpld/app/tx/detail/apply.cpp",
@@ -137,7 +139,8 @@ CHECKS = [
     ("P03", "src/xrpld/overlay/detail/ProtocolMessage.h",
      r"header->uncompressed_size >= maximiumMessageSize", True,
      "declared uncompressed size capped before allocation "
-     "(no decompression bomb)"),
+     "(declared size < 64 MB; a small wire payload may still expand "
+     "to nearly 64 MB)"),
     ("P04", "src/xrpld/overlay/detail/ProtocolMessage.h",
      r"m->DiscardUnknownFields\(\);", True,
      "unknown protobuf fields are discarded, not relayed"),
@@ -274,7 +277,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "--source",
-        default=str(Path.home() / "workspace/postfiatd-amendment/postfiatd"),
+        default=str(Path.home() / "workspace/postfiatd-0085a1f"),
         help="path to the pinned postfiatd checkout",
     )
     args = ap.parse_args()
@@ -285,12 +288,12 @@ def main() -> int:
     # Log the source path HOME-RELATIVE (~/...) when it lives under
     # the user's home, so the log header — and therefore the log's
     # SHA-256 — is identical on every machine with the default
-    # checkout layout (~/workspace/postfiatd-amendment/postfiatd),
-    # whatever the username/home directory is. Do NOT resolve()
-    # the path first: resolving would follow symlinks out from
-    # under $HOME and defeat the relativisation. A source outside
-    # the home is logged as the absolute path; digest verification
-    # is only meaningful with the default layout (see run_all.sh).
+    # checkout layout (~/workspace/postfiatd-0085a1f), whatever the
+    # username/home directory is. Do NOT resolve() the path first:
+    # resolving would follow symlinks out from under $HOME and defeat
+    # the relativisation. A source outside the home is logged as the
+    # absolute path; digest verification is only meaningful with the
+    # default layout (see run_all.sh).
     try:
         display = "~/" + root.relative_to(Path.home()).as_posix()
     except ValueError:
