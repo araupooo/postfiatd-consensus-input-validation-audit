@@ -2,13 +2,13 @@
 
 Amendment votes, transaction admission, and peer-message parsing in
 postfiatd — measured against the pinned checkout
-(`24c5487d9bfc99171380960e4eeb1543a724cfae`).
+(`0085a1ff885d6a446369cf73a4430f75af22be55`).
 
 ## Headline results
 
 - **59/59 rule checks, 0 failures** — `sh scripts/run_all.sh`
-- **17/17 threshold assertions, 0 failures** — post-fix rule is
-  floor(N*67/100) with strict `>`, except a single validator, which
+- **18/18 threshold assertions, 0 failures** — post-fix rule is
+  max(1, floor(N*67/100)) with strict `>`, except a single validator, which
   keeps `>=`; at N=10 the fork needs 7 yes-votes where upstream
   needs 9, and at N=35 the fork needs 24 where upstream needs 29.
 - **Fuzz model 1 (amendment votes, 20,000 iterations, seed
@@ -44,7 +44,7 @@ postfiatd — measured against the pinned checkout
 - `fresh-clone-repro.md` — exact commands to reproduce all results
   from a clean checkout, no credentials.
 - `scripts/` — `rule_harness.py` (59 source-level checks),
-  `threshold_battery.py` (17 threshold assertions),
+  `threshold_battery.py` (18 threshold assertions),
   `fuzz_models.py` (three models, 20,000 seeded iterations each),
   `corpus/amendment_votes.json` (4 seed cases),
   `run_all.sh`, and unedited logs in `scripts/outputs/` (the
@@ -59,9 +59,8 @@ postfiatd — measured against the pinned checkout
 ## Reproduce
 
 ```sh
-mkdir -p ~/workspace/postfiatd-amendment
-git clone https://github.com/postfiatorg/postfiatd.git ~/workspace/postfiatd-amendment/postfiatd
-git -C ~/workspace/postfiatd-amendment/postfiatd checkout 24c5487d9bfc99171380960e4eeb1543a724cfae
+git clone https://github.com/postfiatorg/postfiatd.git ~/workspace/postfiatd-0085a1f
+git -C ~/workspace/postfiatd-0085a1f checkout 0085a1ff885d6a446369cf73a4430f75af22be55
 cd scripts
 sh run_all.sh --verify-digests 2>&1 | tee outputs/run_all.log
 ```

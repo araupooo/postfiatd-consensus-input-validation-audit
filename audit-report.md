@@ -2,9 +2,9 @@
 
 Audit of amendment votes, transaction admission, and peer-message parsing
 in postfiatd at pinned commit
-`24c5487d9bfc99171380960e4eeb1543a724cfae`
-("Update AmendmentTable boundary tests for the 67% majority threshold",
-2026-11-13). Every finding below is grounded in a pinned source line
+`0085a1ff885d6a446369cf73a4430f75af22be55`
+("Merge pull request #50 from postfiatorg/hotfix/upstream-hardening-1.0.9",
+2026-10-10). Every finding below is grounded in a pinned source line
 verified by `grep -n` on the local checkout, and reproduced or bounded by
 a runnable harness in `scripts/` with unedited logs in
 `scripts/outputs/`.
@@ -16,7 +16,7 @@ fact).
 
 ## 1. Executive summary
 
-[FAKTA] Three runnable harnesses produce 59 rule checks, 17 threshold
+[FAKTA] Three runnable harnesses produce 59 rule checks, 18 threshold
 assertions, and 60,000 model-level fuzz iterations (20,000 per model,
 seed 20261210), all passing with exit 0. Exit 0 means the two known
 findings were reproduced AND no unexpected invariant violation
@@ -31,23 +31,31 @@ F-08 cluster branch).
 | # | Result |
 |---|---|
 | 1 | 59/59 rule-harness checks pass (`scripts/outputs/rule_harness.log`), each naming the pinned file:line that grounds a claim. |
-| 2 | 17/17 threshold-battery assertions pass (`scripts/outputs/threshold_battery.log`): the post-fix rule is floor(N*67/100) with strict `>`, except a single validator, which keeps `>=`; at N=10 the fork needs 7 yes-votes where upstream needs 9, and at N=35 the fork needs 24 where upstream needs 29. |
-| 3 | Fuzz model 1 reproduces F-02 in 15,119 of 20,000 iterations: duplicate amendment IDs inside one trusted validation are counted once per entry. |
+| 2 | 18/18 threshold-battery assertions pass (`scripts/outputs/threshold_battery.log`): the post-fix rule is max(1, floor(N*67/100)) with strict `>`, except a single validator, which keeps `>=`; at N=10 the fork needs 7 yes-votes where upstream needs 9, and at N=35 the fork needs 24 where upstream needs 29. |
+| 3 | Fuzz model 1 records 15,119 duplicate-count observations across 20,000 iterations: duplicate amendment IDs inside one trusted validation are counted once per entry. |
 | 4 | Fuzz model 2 reproduces F-01 in 1,202 of 20,000 iterations: a new account with a self-matching key returns success from inside the signer loop, skipping later signers' account/key authorization checks. |
 | 5 | Fuzz model 3 finds no peer-message gate violation in 20,000 iterations, and measures the one unbounded loop (F-05): a single `TMHaveTransactions` iterates up to 100,000 hashes in the fuzz corpus with no count cap in the source. |
 | 6 | 8 findings, severity-ranked: 2 High (F-01, F-02), 5 Medium (F-03, F-04, F-05, F-06, F-08), 1 Low (F-07). |
-| 7 | The peer-message gates that held are inventoried in §6: 64 MB wire cap, decompression-size cap, unknown-field discard, validation/proposal field checks, endpoint/manifest/object caps, inner-batch relay drop, pseudo-transaction rejection, signature-first admission ordering. |
+| 7 | The peer-message gates that held are inventoried in §6: 64 MB wire cap, declared uncompressed-size cap, unknown-field discard, validation/proposal field checks, endpoint/manifest/object caps, inner-batch relay drop, pseudo-transaction rejection, signature-first admission ordering. |
 
 ## 2. Scope and method
 
 Pinned checkout: the local postfiatd checkout at
-`24c5487d9bfc99171380960e4eeb1543a724cfae`, inspected read-only.
+`0085a1ff885d6a446369cf73a4430f75af22be55`, inspected read-only.
+(The pin was moved from `24c5487d` to `0085a1f` on 2026-12-10
+because the newer commit is not served by GitHub; see
+`integration-decision-record.md`, D-12. No audited source file
+differs between the two commits.)
 Upstream reference: XRPLF/rippled `develop`,
 `include/xrpl/protocol/SystemParameters.h:124`
 (`constexpr std::ratio<80, 100> kAmendmentMajorityCalcThreshold;`,
-fetched 2026-12-10), and the pinned commit message itself, which states
-the fork's post-fix threshold is 67/100 "not upstream rippled 2.5.0's
-80/100".
+fetched 2026-12-10), and the later local commit `24c5487d`
+("Update AmendmentTable boundary tests for the 67% majority
+threshold", 2026-11-13), whose message states the fork's post-fix
+threshold is 67/100 "not upstream rippled 2.5.0's 80/100". (That
+later commit is not served by GitHub; it exists only in the local
+checkout. The pinned commit's own message is the PR #50 merge
+about the payment-engine overflow backport — see D-12.)
 
 Method: three scripts, standard library only, deterministic (fixed
 seed, exact counts, no timing gates).
@@ -59,8 +67,16 @@ seed, exact counts, no timing gates).
   `AmendmentSet::computeThreshold` and `AmendmentSet::passes`
   (`AmendmentTable.cpp:326-380`) plus the ratios in
   `SystemParameters.h:83,85`, cross-checked against the boundary
-  expectations in the pinned unit tests
-  (`AmendmentTable_test.cpp:1178-1179`). The upstream comparison at
+  expectations in the pinned unit tests — at this pin the tests
+  still encode the UPSTREAM boundary (`testChangedUNL`:
+  "10 validators with 2 voting against won't get majority", i.e.
+  8 yes-votes, `AmendmentTable_test.cpp:1007`; the 11-validator
+  case gains majority at `:1053`). The battery shows 8 yes-votes
+  DO pass under the fork's 67/100 rule, so the pinned test's first
+  expectation contradicts the fork's own source: the test suite
+  lagged the threshold change (the boundary tests were updated
+  only in the later postfiatd commit `24c5487d`, which GitHub does
+  not serve). The upstream comparison at
   N=35 is computed locally from the single assumption that upstream
   uses 80/100 (the value fetched from XRPLF/rippled `develop`
   `SystemParameters.h:124` on 2026-12-10).
@@ -135,7 +151,7 @@ inside `sfAmendments` passes canonical-order validation.
 produces votes=24, passes=True
 (`scripts/outputs/fuzz_models.log:4-5`). The threshold battery
 confirms the arithmetic independently: at N=35 the post-fix rule
-needs 24 votes (`scripts/outputs/threshold_battery.log:13,42`).
+needs 24 votes (`scripts/outputs/threshold_battery.log:14,43`).
 
 [ANALISIS] Severity High: the attacker needs one compromised trusted
 validator — the same privilege the amendment system already assumes
@@ -355,21 +371,33 @@ as the node's own signing key.
 [FAKTA] The fork's post-fix ratio is 67/100
 (`include/xrpl/protocol/SystemParameters.h:85`); upstream rippled
 `develop` uses 80/100
-(`SystemParameters.h:124`, fetched 2026-12-10), and the pinned
-commit message states the divergence explicitly ("postfiatd's
-post-fix majority threshold is 67/100, not upstream rippled 2.5.0's
-80/100"). [FAKTA] The threshold battery measures the consequence:
+(`SystemParameters.h:124`, fetched 2026-12-10), and the later
+local commit `24c5487d` states the divergence explicitly in its
+message ("postfiatd's post-fix majority threshold is 67/100, not
+upstream rippled 2.5.0's 80/100"). [FAKTA] The threshold battery measures the consequence:
 at N=10 the fork needs 7 yes-votes where upstream needs 9; at N=35
 the fork needs 24 where upstream needs 29
-(`scripts/outputs/threshold_battery.log:14-17`). The N=35 upstream
+(`scripts/outputs/threshold_battery.log:15-18`). The N=35 upstream
 figure is computed locally in the battery from the single
 assumption that upstream uses 80/100 (same strict `>` rule), not
-quoted from the log's N=10 comparison. The pinned unit tests
-encode the same boundary (6-of-10 fails under 67/100;
-`AmendmentTable_test.cpp:1178-1179`).
+quoted from the log's N=10 comparison. The pinned unit tests do
+NOT encode the 67/100 boundary: at this pin they still state the
+upstream boundary — 8 yes-votes of 10 "won't get majority"
+(`AmendmentTable_test.cpp:1007`) — but under the fork's 67/100 rule
+8 > 6, so that expectation contradicts the fork's own source
+(test-suite lag; the boundary tests were updated only in the later
+postfiatd commit `24c5487d`, which GitHub does not serve). The
+6-of-10 boundary is verified by the threshold battery, not by the
+pinned tests: the battery asserts 6 of 10 does not pass, 7 of 10
+passes, and 8 of 10 passes — the last of the three being exactly
+what the pinned test at `:1007` denies. The later commit's own
+message corroborates this: it says the three tests "encode the 80%
+boundary and fail in the fix-ON run", naming testChangedUNL
+("with 10 validators, 8 yes-votes are already a majority").
 
 [ANALISIS] Severity Medium: this is a deliberate fork choice, not a
-coding error, and it is documented in the commit message — but it
+coding error, and it is documented in the later commit's message
+(`24c5487d`) — but it
 lowers the bar for every amendment activation and it compounds F-02:
 the duplicate-inflation amplifier needs 24 fabricated votes at N=35
 under 67/100, but 29 under 80/100. A lower threshold also narrows
@@ -514,7 +542,7 @@ the fee-balance behaviour before adoption.
 [FAKTA] Transliteration of `AmendmentSet::computeThreshold` /
 `passes` (`AmendmentTable.cpp:326-380`), post-fix rule, strict `>`:
 
-| N (trusted) | threshold floor(N*67/100) | min passing votes | min passing % |
+| N (trusted) | threshold max(1, floor(N*67/100)) | min passing votes | min passing % |
 |---|---|---|---|
 | 1 | 1 | 1 | 100.0% |
 | 2 | 1 | 2 | 100.0% |
@@ -534,9 +562,11 @@ the fee-balance behaviour before adoption.
 | 50 | 33 | 34 | 68.0% |
 | 64 | 42 | 43 | 67.2% |
 
-Source: `scripts/outputs/threshold_battery.log:20-36`; assertions
-`[PASS]` at lines 1-17, including the pinned-test boundaries (6 of
-10 does not pass, 7 of 10 passes) and the upstream comparisons (fork
+Source: `scripts/outputs/threshold_battery.log:21-37`; assertions
+`[PASS]` at lines 1-18, including the pinned-test boundaries (6 of
+10 does not pass, 7 of 10 passes) and the test-suite-lag check (8 of
+10 passes under 67/100, contradicting the pinned test's expectation
+at `AmendmentTable_test.cpp:1007`), and the upstream comparisons (fork
 needs 7/10, upstream needs 9/10; fork needs 24/35, upstream needs
 29/35).
 
@@ -560,7 +590,7 @@ are as checkable as its findings.
 | Gate | Pinned evidence |
 |---|---|
 | Wire message cap 64 MB | `Message.h:34` |
-| Compressed size capped before allocation (no decompression bomb) | `ProtocolMessage.h:372-373` |
+| Declared uncompressed size capped below 64 MB before allocation (a small wire payload may still expand to nearly 64 MB) | `ProtocolMessage.h:372-373` |
 | Unknown protobuf fields discarded, not relayed | `ProtocolMessage.h:299` |
 | `TMValidation` rejected below 50 bytes | `PeerImp.cpp:2439` |
 | Peer validations require canonical field order | `PeerImp.cpp:2466` |

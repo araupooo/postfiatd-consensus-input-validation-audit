@@ -20,16 +20,15 @@ in §5.
 ```sh
 git clone <repo-url>
 cd <repo-dir>
-mkdir -p ~/workspace/postfiatd-amendment
-git clone https://github.com/postfiatorg/postfiatd.git ~/workspace/postfiatd-amendment/postfiatd
-git -C ~/workspace/postfiatd-amendment/postfiatd checkout 24c5487d9bfc99171380960e4eeb1543a724cfae
-git -C ~/workspace/postfiatd-amendment/postfiatd rev-parse HEAD
+git clone https://github.com/postfiatorg/postfiatd.git ~/workspace/postfiatd-0085a1f
+git -C ~/workspace/postfiatd-0085a1f checkout 0085a1ff885d6a446369cf73a4430f75af22be55
+git -C ~/workspace/postfiatd-0085a1f rev-parse HEAD
 cd scripts
 sh run_all.sh 2>&1 | tee outputs/run_all.log
 ```
 
 The `rev-parse HEAD` line must print
-`24c5487d9bfc99171380960e4eeb1543a724cfae`. If it prints anything
+`0085a1ff885d6a446369cf73a4430f75af22be55`. If it prints anything
 else, stop: the findings cite lines from that commit, and a
 different checkout invalidates them.
 
@@ -47,7 +46,7 @@ Expected per-section counts (from the shipped logs):
 | Script | Checks passed | Checks failed |
 |---|---|---|
 | `rule_harness.py` | 59 | 0 |
-| `threshold_battery.py` | 17 | 0 |
+| `threshold_battery.py` | 18 | 0 |
 | `fuzz_models.py` (20,000 iterations per model, seed 20261210) | F-02 reproduced (15,119 duplicate-count observations); F-01 reproduced (1,202 early-exit observations); model 3 clean | 0 |
 
 ## 3. Digest check
@@ -82,8 +81,8 @@ Reference hashes (also in `scripts/outputs/SHA256SUMS` and
 
 | Log | SHA-256 |
 |---|---|
-| `rule_harness.log` | 66b7c5a035a4692216be6cc78be6ca23a5e77e418f3b62e39662baa075396d6e |
-| `threshold_battery.log` | bad8a85d79f19c806e55e16c143aa560c85cd353f80d351cbbc9611a60c8a5d4 |
+| `rule_harness.log` | e11eac853a761f28cad9a674781e63d7d8ddc114da58063bd9a6a21e4095a446 |
+| `threshold_battery.log` | 94a9f7b3bbf7c7b7b51312933db226f079ef490c6784715348df33da7a42434c |
 | `fuzz_models.log` | e4395c73e1cc569a0d933645e758d55439b8d928de1587413e33cf9b33a482be |
 
 ## 4. If the postfiatd checkout lives elsewhere
@@ -98,7 +97,7 @@ sh run_all.sh --source /path/to/postfiatd 2>&1 | tee outputs/run_all.log
 The counts still match, but `rule_harness.log` will NOT match its
 reference hash: the log's first line records the checkout path, so
 a different path changes the file. In that case verify by counts
-(59/59, 17/17, F-01/F-02 reproduced, model 3 clean) instead of by
+(59/59, 18/18, F-01/F-02 reproduced, model 3 clean) instead of by
 hash, or re-clone to the default path in §2 and re-run. Do NOT use
 `--verify-digests` with a non-default `--source` path: it will fail
 on the header line, by design.
@@ -121,8 +120,8 @@ Every pinned-source line in `audit-report.md` can be checked with
 `grep -n` on the §2 checkout, for example:
 
 ```sh
-cd ~/workspace/postfiatd-amendment/postfiatd
-git rev-parse HEAD   # must print 24c5487d9bfc99171380960e4eeb1543a724cfae
+cd ~/workspace/postfiatd-0085a1f
+git rev-parse HEAD   # must print 0085a1ff885d6a446369cf73a4430f75af22be55
 grep -n "return tesSUCCESS" src/xrpld/app/tx/detail/Transactor.cpp | grep 820
 grep -n "ret\[amendment\] += 1" src/xrpld/app/misc/detail/AmendmentTable.cpp
 grep -n "postFixAmendmentMajorityCalcThreshold" include/xrpl/protocol/SystemParameters.h

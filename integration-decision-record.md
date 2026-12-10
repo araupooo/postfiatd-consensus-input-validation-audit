@@ -2,20 +2,23 @@
 
 Decisions taken while building this audit pack, with the alternatives
 considered and what was deliberately not done. Pinned postfiatd
-commit: `24c5487d9bfc99171380960e4eeb1543a724cfae`.
+commit: `0085a1ff885d6a446369cf73a4430f75af22be55`.
 
 ## D-01 — Pinned-commit choice
 
 Decision: audit exactly one pinned commit
-(`24c5487d9bfc99171380960e4eeb1543a724cfae`, "Update AmendmentTable
-boundary tests for the 67% majority threshold", 2026-11-13), verified
-with `git rev-parse HEAD` on the local checkout before any work.
+(`0085a1ff885d6a446369cf73a4430f75af22be55`, "Merge pull request #50
+from postfiatorg/hotfix/upstream-hardening-1.0.9", 2026-10-10),
+verified with `git rev-parse HEAD` on the local checkout before any
+work. (Re-pinned from `24c5487d` on 2026-12-10; see D-12.)
 
-Rationale: the commit is the newest one whose subject is the
-amendment-threshold behaviour this audit measures, so the threshold
-arithmetic, the boundary tests, and the audit all describe the same
-code. Every finding cites a file:line from this commit, and the rule
-harness re-asserts those lines on every run.
+Rationale: the commit is the newest FETCHABLE one carrying the
+audited source — the threshold arithmetic, the ratios, and every
+finding cite a file:line from this commit, and the rule harness
+re-asserts those lines on every run. The re-pin changed no audited
+source file (see D-12); the only evidence change is the pinned
+unit-test boundary expectations, which still encode the upstream
+boundary at this pin.
 
 Alternative considered: auditing upstream rippled `develop` instead.
 Rejected: the audit's subject is the fork, whose threshold (67/100)
@@ -145,7 +148,7 @@ hand-edit a log: re-run. `scripts/outputs/SHA256SUMS` records the
 full SHA-256 of the three per-harness logs; `sh run_all.sh
 --verify-digests` re-checks them after a run (CI uses this flag).
 The reference hashes were produced with the default `--source`
-path (`~/workspace/postfiatd-amendment/postfiatd`); the rule
+path (`~/workspace/postfiatd-0085a1f`); the rule
 harness logs that path home-relative (`~/...`), so a run with a
 different source path changes the header line of
 `rule_harness.log` and digest verification is only meaningful with
@@ -211,7 +214,7 @@ change; all six blockers and all three should-fix items were real.
 5. **B5 (CI digest):** the rule-harness log header embedded the
    absolute checkout path (`/home/hatch/...`), so a different
    runner home changed the log hash. The header now logs the path
-   home-relative (`~/workspace/postfiatd-amendment/postfiatd`),
+   home-relative (`~/workspace/postfiatd-0085a1f`),
    identical on any machine with the default layout. Verified by
    re-running with a different `$HOME` against a symlinked
    checkout: the log hash matches the shipped hash.
@@ -355,3 +358,121 @@ the claim-evidence-index hashes and line anchors, and every
 count in the report/README/HTML/repro doc were updated to the new
 run. No finding was dropped and no severity changed.
 
+## D-12: Re-pin from 24c5487d to 0085a1f (2026-12-10)
+
+The published pack's CI run #1 failed: the pinned commit
+`24c5487d9bfc99171380960e4eeb1543a724cfae` is not served by GitHub
+(API: "No commit found"; remote HEAD is
+`0085a1ff885d6a446369cf73a4430f75af22be55`), so the workflow's
+clone+checkout step fails with "fatal: unable to read tree". The
+re-pin was verified with `git diff 0085a1f..24c5487d` on the local
+checkout: only two files differ — `.github/workflows/pr-check.yml`
+(+4 lines) and `src/test/app/AmendmentTable_test.cpp` (+435/-13,
+test file only). No audited source file differs; the 67/100 ratio
+(`SystemParameters.h:85`) and every finding's root-cause line are
+identical at both commits.
+
+One piece of evidence DID change substance: the pinned unit-test
+boundary expectations. At `24c5487d` the tests state the 67/100
+boundary ("Under postfiatd's 67/100 rule 6 yes-votes do not exceed
+the threshold of 6", `AmendmentTable_test.cpp:1178-1179`); at
+`0085a1f` they still state the upstream boundary ("10 validators
+with 2 voting against won't get majority", i.e. 8 yes-votes,
+`:1007`; the 11-validator case gains majority at `:1053`). Under
+the fork's 67/100 rule 8 > 6, so the pinned test's first
+expectation contradicts the fork's own source — the test suite
+lagged the threshold change, and the boundary tests were updated
+only in the unfetchable `24c5487d`. The later commit's own message
+corroborates the lag: it says the three tests "encode the 80%
+boundary and fail in the fix-ON run", naming testChangedUNL ("with
+10 validators, 8 yes-votes are already a majority"). The pack now states this
+plainly instead of claiming the pinned tests encode the 67/100
+boundary:
+
+- Rule-harness checks A15/A16 were reworked to assert the
+  `0085a1f` reality (upstream-boundary comment at `:1007`,
+  11-validator case at `:1053`).
+- The threshold battery gained one assertion (18 total): 8
+  yes-votes of 10 DO pass under 67/100 — machine-checking the
+  contradiction with the pinned test's expectation. Aggregate
+  headline is now `77 + 3 models` (59 + 18).
+- The report (§2, §5, F-06), the claim-evidence-index, and the
+  battery docstring were rewritten to describe the test-suite lag;
+  no finding was dropped and no severity changed.
+
+Two inherited review-4 precision limits were fixed in the same
+pass, now that the logs regenerated anyway: the prose shorthand
+`floor(N*67/100)` now reads `max(1, floor(N*67/100))` (report §1,
+§5, README, HTML), and the P03 / §6 gates wording "no
+decompression bomb" now reads "declared uncompressed size capped
+below 64 MB before allocation (a small wire payload may still
+expand to nearly 64 MB)" — the gate caps the peer-declared size
+before allocation (`ProtocolMessage.h:372-373`, allocation at
+`:281` sized to the declared value); it does not bound
+decompression work or rule out near-cap expansion.
+
+The pinned checkout moved to a separate git worktree,
+`~/workspace/postfiatd-0085a1f` (detached HEAD at `0085a1f`); the
+original checkout was left untouched on its branch. The harness
+default `--source`, the CI clone path, the README/repro commands,
+and the reference-log header all now use that path, so
+`sh run_all.sh --verify-digests` reproduces the shipped logs
+byte-for-byte in CI and locally. All logs were regenerated from
+the re-pinned scripts; `SHA256SUMS`, the claim-evidence-index
+hashes and line anchors, and every count in the report/README/
+HTML/repro doc were updated to the new run.
+
+## D-13: Round-5 review fixes (HERMES-REVIEW-5.md, 2026-12-10)
+
+The round-5 re-review returned NEEDS-FIXES on two re-pin
+corrections, plus three inherited evidence weaknesses. All five
+were verified against the files before fixing; no finding was
+dropped and no severity changed. No log hash changed in this round
+(all four shipped logs reproduce byte-for-byte; the fuzz log is
+unchanged by the A2 marker).
+
+1. **R5-01 — wrong message attribution:** the report
+   (§2, F-06) and the evidence index attributed the quotation
+   "postfiatd's post-fix majority threshold is 67/100, not upstream
+   rippled 2.5.0's 80/100" to the pinned commit's own message. The
+   pinned commit `0085a1f` is the PR #50 merge about the
+   payment-engine overflow backport; the quotation is in the later
+   local commit `24c5487d`'s message. All four attributions now
+   name the later local commit explicitly. The later commit's
+   message also corroborates the test-suite lag (it says the three
+   tests "encode the 80% boundary and fail in the fix-ON run") and
+   is now cited as such in the report and here in D-12.
+2. **R5-02 — wrong diff insertion count:** D-12 overstated the
+   test-file additions: it quoted the total changed-line count as
+   the addition count; `git diff --numstat` is `435/13`.
+   Corrected to `+435/-13`.
+3. **A1 — observations mislabeled as iterations:** the report
+   summary and the evidence index presented the 15,119 observation
+   count as a count of affected iterations, but
+   the counter increments once per validator with duplicates, so
+   15,119 is an observation count across the iterations, not an
+   affected-iteration count. Both wordings now read
+   "duplicate-count observations across 20,000 iterations". (The
+   F-01 figure "in 1,202 of 20,000 iterations" is correct: the
+   early-exit counter increments at most once per iteration.)
+4. **A2 — vacuous I3 invariant:** the fuzz model's untrusted
+   validation carried only generated `A*` amendment IDs, while I3
+   checked for `UNTRUSTED-AMENDMENT`, a marker never generated —
+   so I3 could never fire. The untrusted validation now carries
+   the unique `UNTRUSTED-AMENDMENT` marker. Proven by mutation:
+   in a scratch copy, removing the trust gate in `record_votes`
+   produced 3,994 I3 violations and exit 1; the unmutated suite
+   still exits 0 with an unchanged fuzz log.
+5. **A3 — corpus denominators:** `scripts/corpus/amendment_votes.json`
+   configured N=35/N=10 trust sets but supplied only 1/3 validation
+   records, so the available-vote denominators (and the declared
+   outcome for `small-duplicate-does-not-flip`) were wrong when the
+   cases were fed to the model. The missing validators now submit
+   empty validations, so available equals configured N in every
+   case; all four cases were fed to the unchanged model and hold
+   their declared outcomes (minimised: available 35, A0=24,
+   passes; clean: available 10, 10 votes each; untrusted: A9=0;
+   small-duplicate: available 10, A0=4, does not pass). The runner
+   loads the corpus and reports its size but does not replay the
+   cases; the corrected cases are exercised seeds, as disclosed in
+   the evidence index.

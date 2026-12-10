@@ -18,16 +18,16 @@ th { background: #f0f0f0; }
 <h1>Consensus Input-Validation Audit</h1>
 <p>Amendment votes, transaction admission, and peer-message parsing in
 postfiatd — measured against the pinned checkout
-(<code>24c5487d9bfc99171380960e4eeb1543a724cfae</code>).</p>
+(<code>0085a1ff885d6a446369cf73a4430f75af22be55</code>).</p>
 <h2>Headline numbers</h2>
 <table>
 <tr><th>Script</th><th>What it measures</th><th class="num">Checks passed</th><th class="num">Failed</th></tr>
 <tr><td>rule harness</td><td>59 source-level checks against the pinned checkout (amendment votes, tx admission, peer messages, consensus disputes)</td><td class="num">59</td><td class="num">0</td></tr>
-<tr><td>threshold battery</td><td>Post-fix amendment-majority arithmetic: floor(N*67/100), strict &gt;, N==1 keeps &gt;=; fork needs 7/10 where upstream needs 9/10; fork needs 24/35 where upstream needs 29/35</td><td class="num">17</td><td class="num">0</td></tr>
+<tr><td>threshold battery</td><td>Post-fix amendment-majority arithmetic: max(1, floor(N*67/100)), strict &gt;, N==1 keeps &gt;=; fork needs 7/10 where upstream needs 9/10; fork needs 24/35 where upstream needs 29/35</td><td class="num">18</td><td class="num">0</td></tr>
 <tr><td>fuzz model 1: amendment votes</td><td>20,000 seeded iterations; duplicate-count observations 15,119 — F-02 reproduced (one validator listing one amendment 24x passes it alone at N=35)</td><td class="num">reproduced</td><td class="num">0</td></tr>
 <tr><td>fuzz model 2: tx admission</td><td>20,000 seeded iterations; early-exit observations 1,202 — F-01 reproduced (later signer's authorization skipped)</td><td class="num">reproduced</td><td class="num">0</td></tr>
 <tr><td>fuzz model 3: peer messages</td><td>20,000 seeded iterations; no gate violations; max single-message hash count 100,000 with no count cap in source (F-05)</td><td class="num">clean</td><td class="num">0</td></tr>
-<tr><td><strong>Total</strong></td><td><strong><code>sh scripts/run_all.sh --verify-digests</code></strong></td><td class="num"><strong>76 + 3 models</strong></td><td class="num"><strong>0</strong></td></tr>
+<tr><td><strong>Total</strong></td><td><strong><code>sh scripts/run_all.sh --verify-digests</code></strong></td><td class="num"><strong>77 + 3 models</strong></td><td class="num"><strong>0</strong></td></tr>
 </table>
 <h2>Findings</h2>
 <table>
