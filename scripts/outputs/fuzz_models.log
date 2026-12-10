@@ -1,0 +1,28 @@
+== MODEL 1: amendment votes ==
+seed corpus: 4 cases
+iterations: 20000
+duplicate-count observations: 15119
+minimised F-02 repro: N=35, threshold=23, one validator listing one amendment 24x -> votes=24, passes=True (a single compromised trusted validator passes it alone)
+FINDING I1 duplicate-count: {"amendment": "A1", "available": 4, "copies_in_one_validation": 14, "counted_votes": 17, "passes": true, "threshold": 2, "validator": "V4", "validators": 5}
+FINDING I1 duplicate-count: {"amendment": "A0", "available": 12, "copies_in_one_validation": 20, "counted_votes": 23, "passes": true, "threshold": 8, "validator": "V11", "validators": 16}
+FINDING I1 duplicate-count: {"amendment": "A2", "available": 28, "copies_in_one_validation": 3, "counted_votes": 26, "passes": true, "threshold": 18, "validator": "V7", "validators": 35}
+MODEL 1: F-02 REPRODUCED; unexpected violations: 0
+
+== MODEL 2: transaction admission ==
+iterations: 20000
+early-exit observations: 1202
+minimised F-01 repro: signers=[new account ACC0 with self-matching key, ACC1 existing with a key NOT AUTHORIZED for that account (neither master nor regular key)] -> check_batch_sign returns SUCCESS; the later signer's authorization is never checked (Transactor.cpp:820 returns inside the loop; the cryptographic signature was already verified in preflight by STTx::checkBatchSign)
+FINDING J1 signer skipped by early return: {"ledger_accounts": [], "signers": [{"account": "ACC0", "has_signing_pubkey": true, "key_account": "ACC0", "key_authorized": true}, {"account": "ACC1", "has_signing_pubkey": true, "key_account": "ACC1", "key_authorized": true}, {"account": "ACC2", "has_signing_pubkey": true, "key_account": "OTHER2", "key_authorized": true}], "verdict": "SUCCESS"}
+FINDING J1 signer skipped by early return: {"ledger_accounts": ["ACC1", "ACC3"], "signers": [{"account": "ACC0", "has_signing_pubkey": true, "key_account": "ACC0", "key_authorized": true}, {"account": "ACC1", "has_signing_pubkey": true, "key_account": "ACC1", "key_authorized": false}, {"account": "ACC2", "has_signing_pubkey": true, "key_account": "ACC2", "key_authorized": true}, {"account": "ACC3", "has_signing_pubkey": true, "key_account": "ACC3", "key_authorized": true}], "verdict": "SUCCESS"}
+FINDING J1 signer skipped by early return: {"ledger_accounts": [], "signers": [{"account": "ACC0", "has_signing_pubkey": true, "key_account": "ACC0", "key_authorized": true}, {"account": "ACC1", "has_signing_pubkey": true, "key_account": "OTHER1", "key_authorized": true}], "verdict": "SUCCESS"}
+MODEL 2: F-01 REPRODUCED; unexpected violations: 0
+
+== MODEL 3: peer-message parsing ==
+iterations: 20000
+max wire/uncompressed bytes seen in an accepted message: 0 (cap 67108864)
+max HAVE_TRANSACTIONS hash iterations in one message: 100000 (no count cap in source; cf. 10000 cap on TMGetObjectByHash transaction requests, 4096 for other types)
+minimised F-05 repro: one TMHaveTransactions with 100000 hashes -> the handler iterates all of them (PeerImp.cpp:2765) before replying; a 64 MB message carries ~2M hashes
+MODEL 3: no gate violations; unexpected violations: 0
+
+FUZZ: model1(F-02)=REPRODUCED model2(F-01)=REPRODUCED model3(gates)=CLEAN unexpected-violations=0
+FUZZ: completed, known findings reproduced, no unexpected violations

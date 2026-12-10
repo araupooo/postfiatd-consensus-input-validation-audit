@@ -1,0 +1,146 @@
+===== rule_harness =====
+RULE HARNESS: source=~/workspace/postfiatd-amendment/postfiatd
+[PASS] A01 include/xrpl/protocol/SystemParameters.h:83 :: pre-fix ratio declared (204/256 on the preceding line) | constexpr std::ratio<204, 256> preFixAmendmentMajorityCalcThreshold;
+[PASS] A02 include/xrpl/protocol/SystemParameters.h:83 :: pre-fix ratio is 204/256 | constexpr std::ratio<204, 256> preFixAmendmentMajorityCalcThreshold;
+[PASS] A03 include/xrpl/protocol/SystemParameters.h:85 :: post-fix ratio is 67/100 (fork diverges from upstream 80/100) | constexpr std::ratio<67, 100> postFixAmendmentMajorityCalcThreshold;
+[PASS] A04 src/xrpld/app/misc/detail/AmendmentTable.cpp:376 :: passes() uses STRICT > under the post-fix rule | return it->second > threshold_;
+[PASS] A05 src/xrpld/app/misc/detail/AmendmentTable.cpp:374 :: passes() uses >= pre-fix / single-validator | return it->second >= threshold_;
+[PASS] A06 src/xrpld/app/misc/detail/AmendmentTable.cpp:172 :: trusted-vote records expire after 24h | static constexpr NetClock::duration expiresAfter = 24h;
+[PASS] A07 src/xrpld/app/misc/detail/AmendmentTable.cpp:281 :: getVotes() counts ONE per vector entry (no per-validator dedup) | ret[amendment] += 1;
+[PASS] A08 src/xrpld/app/misc/detail/AmendmentTable.cpp:190 :: recordVotes() stores the raw amendment list verbatim | iter->second.upVotes.assign(choices.begin(), choices.end());
+[PASS] A09 src/xrpld/app/misc/detail/AmendmentTable.cpp:216 :: only trusted validators' votes are recorded | << "recordVotes: Ignoring validation from untrusted "
+[PASS] A10 src/libxrpl/protocol/STVector256.cpp:50 :: STVector256 deserialisation keeps every entry in order | mValue.emplace_back(slice.substr(i * uint256::size(), uint256::size()));
+[PASS] A11 src/libxrpl/protocol/STVector256.cpp:<absent> :: STVector256 has NO sort/unique/dedup step (finding F-02 root cause)
+[PASS] A12 src/libxrpl/protocol/STObject.cpp:283 :: canonical-order check exists at the OBJECT level | << "Fields in object are not in canonical order";
+[PASS] A13 src/libxrpl/protocol/STObject.cpp:280 :: canonical-order check compares FIELD codes only, not vector entries | fn.fieldCode <= *prevFieldCode)
+[PASS] A14 include/xrpl/protocol/detail/features.macro:104 :: fixAmendmentMajorityCalc is supported and votes DefaultYes | XRPL_FIX    (AmendmentMajorityCalc,      Supported::yes, VoteBehavior::DefaultYes)
+[PASS] A15 src/test/app/AmendmentTable_test.cpp:1178 :: pinned tests state the 67/100 boundary (6-of-10 fails) | // Under postfiatd's 67/100 rule 6 yes-votes do not exceed
+[PASS] A16 src/test/app/AmendmentTable_test.cpp:1179 :: pinned tests state upstream's rule is 80/100 | // the threshold of 6; under upstream's 80/100 rule 8
+[PASS] T01 src/xrpld/app/tx/detail/apply.cpp:43 :: checkValidity() entry point exists | std::pair<Validity, std::string>
+[PASS] T02 src/xrpld/app/tx/detail/apply.cpp:93 :: signature verified (fully-canonical gated on amendment) | auto const sigVerify = tx.checkSign(requireCanonicalSig, rules);
+[PASS] T03 src/xrpld/app/tx/detail/apply.cpp:93 :: checkValidity() verifies the signature (checkSign) BEFORE local checks on the ordinary path (the first passesLocalChecks match is the inner-batch branch, not this ordering) | auto const sigVerify = tx.checkSign(requireCanonicalSig, rules);
+[PASS] T04 src/libxrpl/protocol/STTx.cpp:829 :: passesLocalChecks() defined (memo/account/pseudo/MPT/raw-tx) | passesLocalChecks(STObject const& st, std::string& reason)
+[PASS] T05 src/libxrpl/protocol/STTx.cpp:842 :: pseudo-transactions rejected by local checks | reason = "Cannot submit pseudo transactions.";
+[PASS] T06 src/xrpld/app/tx/detail/Transactor.cpp:820 :: checkBatchSign() early success return inside the signer loop (finding F-01, Transactor.cpp:820) | return tesSUCCESS;
+[PASS] T07 include/xrpl/protocol/detail/features.macro:51 :: Batch amendment is NOT supported in this fork (F-01 is latent) | XRPL_FEATURE(Batch,                      Supported::no,  VoteBehavior::DefaultNo)
+[PASS] T08 include/xrpl/protocol/detail/features.macro:35 :: fixBatchInnerSigs is NOT supported in this fork | XRPL_FIX    (BatchInnerSigs,             Supported::no, VoteBehavior::DefaultNo)
+[PASS] T09 src/xrpld/app/tx/detail/Batch.cpp:435 :: batch signer array has a REJECTING size cap in preflightSigValidated() (Batch.cpp:435-440; asserts the guard, the log, AND the temARRAY_TOO_LARGE return; the same-shaped expression at :120 is fee calculation, not the cap) | // Check that the batch signers array is not too large.
+[PASS] T10 src/xrpld/overlay/detail/PeerImp.cpp:1376 :: relay path drops transactions carrying tfInnerBatchTxn | if (stx->isFlag(tfInnerBatchTxn))
+[PASS] T11 src/xrpld/overlay/detail/PeerImp.cpp:3096 :: cluster-sourced txs can be force-marked Valid without a signature check (trust boundary, finding F-08) | forceValidity(
+[PASS] T12 src/xrpld/app/tx/detail/apply.cpp:54 :: checkValidity() special-cases inner batch transactions | if (tx.isFlag(tfInnerBatchTxn) && rules.enabled(featureBatch))
+[PASS] T13 src/xrpld/overlay/detail/PeerImp.cpp:1411 :: cluster-sourced txs on a non-validator node skip the signature check (finding F-08 branch, PeerImp.cpp:1411-1428; asserts cluster() AND the non-validator condition AND the skip) | bool checkSignature = true;
+[PASS] P01 src/xrpld/overlay/Message.h:34 :: wire message size cap is 64 MB | constexpr std::size_t maximiumMessageSize = megabytes(64);
+[PASS] P02 src/xrpld/overlay/detail/ProtocolMessage.h:372 :: compressed size capped before allocation | if (header->payload_wire_size >= maximiumMessageSize ||
+[PASS] P03 src/xrpld/overlay/detail/ProtocolMessage.h:373 :: declared uncompressed size capped before allocation (no decompression bomb) | header->uncompressed_size >= maximiumMessageSize)
+[PASS] P04 src/xrpld/overlay/detail/ProtocolMessage.h:299 :: unknown protobuf fields are discarded, not relayed | m->DiscardUnknownFields();
+[PASS] P05 src/xrpld/overlay/detail/PeerImp.cpp:2439 :: TMValidation rejected below 50 bytes | if (m->validation().size() < 50)
+[PASS] P06 src/xrpld/overlay/detail/PeerImp.cpp:2466 :: peer validations must be in canonical field order | .requireCanonicalOrder = true});
+[PASS] P07 src/xrpld/overlay/detail/PeerImp.cpp:1793 :: TMProposeSet DER signature clamped to 64..72 bytes | if ((std::clamp<std::size_t>(sig.size(), 64, 72) != sig.size()) ||
+[PASS] P08 src/xrpld/overlay/detail/PeerImp.cpp:1803 :: TMProposeSet hashes must be exactly 32 bytes | if (!stringIsUint256Sized(set.currenttxhash()) ||
+[PASS] P09 src/xrpld/overlay/detail/PeerImp.cpp:1277 :: TMEndpoints rejected at 1024+ entries (largest accepted: 1023) | if (m->endpoints_v2().size() >= 1024)
+[PASS] P10 src/xrpld/overlay/detail/ManifestMessages.h:19 :: manifest batch capped at 500 entries | inline constexpr std::size_t maxManifestBatchCount = 500;
+[PASS] P11 src/xrpld/overlay/detail/ManifestMessages.h:20 :: manifest batch capped at 512 KiB | inline constexpr std::size_t maxManifestBatchBytes = 512 * 1024;
+[PASS] P12 src/xrpld/overlay/detail/ObjectByHashLimits.h:15 :: non-transaction TMGetObjectByHash requests capped at 4096 objects (transaction requests: 10,000, see P17) | inline constexpr int maxObjectByHashRequestObjects = 4096;
+[PASS] P13 src/xrpld/overlay/detail/ObjectByHashLimits.h:16 :: object-by-hash replies capped at 8 MB | inline constexpr std::size_t maxObjectByHashReplyBytes = 8 * 1024 * 1024;
+[PASS] P14 src/xrpld/overlay/detail/PeerImp.cpp:2765 :: TMHaveTransactions iterates hashes_size() with no count cap (finding F-05) | for (std::uint32_t i = 0; i < m->hashes_size(); i++)
+[PASS] P15 src/xrpld/overlay/detail/PeerImp.cpp:2767 :: TMHaveTransactions validates each hash is 32 bytes | if (!stringIsUint256Sized(m->hashes(i)))
+[PASS] P16 src/xrpld/overlay/detail/PeerImp.cpp:1386 :: transaction relay dedup window is 10 s (HashRouter) | constexpr std::chrono::seconds tx_interval = 10s;
+[PASS] P17 src/xrpld/overlay/ReduceRelayCommon.h:59 :: transaction-type TMGetObjectByHash requests capped at 10,000 (finding F-05 comparison) | static constexpr std::size_t MAX_TX_QUEUE_SIZE = 10000;
+[PASS] P18 src/xrpld/overlay/detail/PeerImp.cpp:1312 :: malformed endpoints are fee-charged AND valid endpoints in the same message are still imported (finding F-07; asserts comment, fee charge, and import in order) | // multiple valid endpoints we don't return early.
+[PASS] P19 src/xrpld/overlay/detail/PeerImp.cpp:1149 :: manifest batches of 101-500 entries are accepted with an oversize fee (finding F-07; asserts the s > 100 guard, the fee, and continued processing via the manifest job) | if (s > 100)
+[PASS] P20 src/xrpld/overlay/detail/PeerImp.cpp:1144 :: manifest batches over the count/byte limits are rejected with feeInvalidData (finding F-07 rejection gate) | if (!manifestBatchWithinLimits(*m))
+[PASS] C01 src/xrpld/consensus/Consensus.h:1866 :: createDisputes() takes the find() result straight into a Tx | Tx_t tx = inThisSet ? result_->txns.find(txId) : o.find(txId);
+[PASS] C02 src/xrpld/consensus/Consensus.h:1867 :: createDisputes() dereferences the find() result with no null check (finding F-03) | auto txID = tx.id();
+[PASS] C03 src/xrpld/shamap/detail/SHAMap.cpp:622 :: peekItem() returns null when the key is not found | if (!leaf)
+[PASS] C04 include/xrpl/beast/utility/instrumentation.h:41 :: XRPL_ASSERT is defined via the instrumentation macros | #define XRPL_ASSERT ALWAYS_OR_UNREACHABLE
+[PASS] C05 include/xrpl/beast/utility/instrumentation.h:35 :: XRPL_ASSERT is plain C assert in the ordinary build (without ENABLE_VOIDSTAR): a no-op in release builds | #define ALWAYS_OR_UNREACHABLE(cond, message) assert((message) && (cond))
+[PASS] C06 src/xrpld/app/consensus/RCLConsensus.cpp:972 :: gotTxSet() catches SHAMapMissingNode and rethrows | catch (SHAMapMissingNode const& mn)
+[PASS] C07 src/xrpld/app/consensus/RCLConsensus.cpp:645 :: disputed-tx re-apply path inspects pseudo-transactions | if (isPseudoTx(*txn))
+[PASS] C08 src/xrpld/app/consensus/RCLConsensus.cpp:652 :: disputed-tx re-apply path is exception-guarded (Mar 2026 vuln-2 fix pattern present) | catch (std::exception const& ex)
+[PASS] C09 src/xrpld/app/consensus/RCLCxTx.h:173 :: tx-set comparison work is bounded at 65536 differences | map_->compare(*(j.map_), delta, 65536);
+[PASS] C10 cmake/RippledCompiler.cmake:20 :: build system: CMake release builds define NDEBUG (finding F-04 scope) | # ^^^^ NOTE: CMAKE release builds already have NDEBUG
+
+RULE HARNESS: 59/59 checks passed
+RULE HARNESS: all checks passed
+run_all: rule_harness PASS
+===== threshold_battery =====
+[PASS] N=10 post-fix: threshold is 6 got 6
+[PASS] N=10 post-fix: 6 yes-votes do NOT pass 
+[PASS] N=10 post-fix: 7 yes-votes pass 
+[PASS] N=10 pre-fix: threshold is 7 (floor(10*204/256)) got 7
+[PASS] N=10 pre-fix: 7 yes-votes pass (>=) 
+[PASS] N=1 post-fix: threshold is 1 
+[PASS] N=1 post-fix: 1 vote passes (>= exception) 
+[PASS] N=2 post-fix: threshold 1, need 2 (100%) 
+[PASS] N=3 post-fix: threshold 2, need 3 (100%) 
+[PASS] N=4 post-fix: threshold 2, need 3 (75%) 
+[PASS] N=5 post-fix: threshold 3, need 4 (80%) 
+[PASS] N=16 post-fix: threshold 10, need 11 
+[PASS] N=35 post-fix: threshold 23, need 24 
+[PASS] fork 67/100 is strictly weaker than upstream 80/100 at N=10 fork 6 vs upstream 8
+[PASS] fork needs 7/10 where upstream needs 9/10 (strict > on 80/100) 
+[PASS] N=35 upstream: threshold 28, need 29 (80/100, strict >) got threshold 28, need 29
+[PASS] fork needs 24/35 where upstream needs 29/35 
+
+N   threshold  min-passing  min-passing%  (post-fix 67/100, strict >)
+1   1          1             100.0%
+2   1          2             100.0%
+3   2          3             100.0%
+4   2          3              75.0%
+5   3          4              80.0%
+6   4          5              83.3%
+7   4          5              71.4%
+8   5          6              75.0%
+9   6          7              77.8%
+10  6          7              70.0%
+11  7          8              72.7%
+16  10         11             68.8%
+20  13         14             70.0%
+25  16         17             68.0%
+35  23         24             68.6%
+50  33         34             68.0%
+64  42         43             67.2%
+
+Duplicate-inflation (finding F-02): votes ONE trusted validator
+can fabricate by repeating one amendment ID in sfAmendments:
+  N=10  needs 7 votes; one validator listing the amendment 7x reaches it alone
+  N=16  needs 11 votes; one validator listing the amendment 11x reaches it alone
+  N=35  needs 24 votes; one validator listing the amendment 24x reaches it alone
+
+THRESHOLD BATTERY: all assertions passed
+run_all: threshold_battery PASS
+===== fuzz_models =====
+== MODEL 1: amendment votes ==
+seed corpus: 4 cases
+iterations: 20000
+duplicate-count observations: 15119
+minimised F-02 repro: N=35, threshold=23, one validator listing one amendment 24x -> votes=24, passes=True (a single compromised trusted validator passes it alone)
+FINDING I1 duplicate-count: {"amendment": "A1", "available": 4, "copies_in_one_validation": 14, "counted_votes": 17, "passes": true, "threshold": 2, "validator": "V4", "validators": 5}
+FINDING I1 duplicate-count: {"amendment": "A0", "available": 12, "copies_in_one_validation": 20, "counted_votes": 23, "passes": true, "threshold": 8, "validator": "V11", "validators": 16}
+FINDING I1 duplicate-count: {"amendment": "A2", "available": 28, "copies_in_one_validation": 3, "counted_votes": 26, "passes": true, "threshold": 18, "validator": "V7", "validators": 35}
+MODEL 1: F-02 REPRODUCED; unexpected violations: 0
+
+== MODEL 2: transaction admission ==
+iterations: 20000
+early-exit observations: 1202
+minimised F-01 repro: signers=[new account ACC0 with self-matching key, ACC1 existing with a key NOT AUTHORIZED for that account (neither master nor regular key)] -> check_batch_sign returns SUCCESS; the later signer's authorization is never checked (Transactor.cpp:820 returns inside the loop; the cryptographic signature was already verified in preflight by STTx::checkBatchSign)
+FINDING J1 signer skipped by early return: {"ledger_accounts": [], "signers": [{"account": "ACC0", "has_signing_pubkey": true, "key_account": "ACC0", "key_authorized": true}, {"account": "ACC1", "has_signing_pubkey": true, "key_account": "ACC1", "key_authorized": true}, {"account": "ACC2", "has_signing_pubkey": true, "key_account": "OTHER2", "key_authorized": true}], "verdict": "SUCCESS"}
+FINDING J1 signer skipped by early return: {"ledger_accounts": ["ACC1", "ACC3"], "signers": [{"account": "ACC0", "has_signing_pubkey": true, "key_account": "ACC0", "key_authorized": true}, {"account": "ACC1", "has_signing_pubkey": true, "key_account": "ACC1", "key_authorized": false}, {"account": "ACC2", "has_signing_pubkey": true, "key_account": "ACC2", "key_authorized": true}, {"account": "ACC3", "has_signing_pubkey": true, "key_account": "ACC3", "key_authorized": true}], "verdict": "SUCCESS"}
+FINDING J1 signer skipped by early return: {"ledger_accounts": [], "signers": [{"account": "ACC0", "has_signing_pubkey": true, "key_account": "ACC0", "key_authorized": true}, {"account": "ACC1", "has_signing_pubkey": true, "key_account": "OTHER1", "key_authorized": true}], "verdict": "SUCCESS"}
+MODEL 2: F-01 REPRODUCED; unexpected violations: 0
+
+== MODEL 3: peer-message parsing ==
+iterations: 20000
+max wire/uncompressed bytes seen in an accepted message: 0 (cap 67108864)
+max HAVE_TRANSACTIONS hash iterations in one message: 100000 (no count cap in source; cf. 10000 cap on TMGetObjectByHash transaction requests, 4096 for other types)
+minimised F-05 repro: one TMHaveTransactions with 100000 hashes -> the handler iterates all of them (PeerImp.cpp:2765) before replying; a 64 MB message carries ~2M hashes
+MODEL 3: no gate violations; unexpected violations: 0
+
+FUZZ: model1(F-02)=REPRODUCED model2(F-01)=REPRODUCED model3(gates)=CLEAN unexpected-violations=0
+FUZZ: completed, known findings reproduced, no unexpected violations
+run_all: fuzz_models PASS
+run_all: 3 passed, 0 failed
+rule_harness.log: OK
+threshold_battery.log: OK
+fuzz_models.log: OK
+run_all: all digests match SHA256SUMS
