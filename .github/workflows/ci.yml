@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # The harnesses use only the Python standard library: no pip
+      # installs are needed.
+      #
+      # The pinned postfiatd checkout is NOT part of this repository.
+      # Clone it next to the checkout of this repository at the same
+      # relative path the reference logs were produced with
+      # (~/workspace/postfiatd-amendment/postfiatd on the author's
+      # machine), then check out the pinned commit
+      # 24c5487d9bfc99171380960e4eeb1543a724cfae. The rule harness takes
+      # --source <path>: without it, it defaults to
+      # ~/workspace/postfiatd-amendment/postfiatd. CI cannot fetch a
+      # private fork; if the checkout is unavailable the rule-harness
+      # section fails with exit 2 and the job fails -- by design, so a
+      # missing source can never silently pass.
+      - name: Clone pinned postfiatd checkout
+        run: |
+          mkdir -p ~/workspace/postfiatd-amendment
+          git clone https://github.com/postfiatorg/postfiatd.git ~/workspace/postfiatd-amendment/postfiatd
+          git -C ~/workspace/postfiatd-amendment/postfiatd checkout 24c5487d9bfc99171380960e4eeb1543a724cfae
+          git -C ~/workspace/postfiatd-amendment/postfiatd rev-parse HEAD
+      - name: Run the suite (rule harness, threshold battery, fuzz models)
+        run: |
+          set -o pipefail
+          cd scripts
+          # --verify-digests: the fresh logs must match the shipped
+          # reference hashes in outputs/SHA256SUMS. The run uses the
+          # default --source path, so the rule-harness header line is
+          # identical to the reference run's on any runner: the
+          # harness logs the path home-relative (~/...), not the
+          # runner's absolute home. The suite also exits non-zero if
+          # any fuzz model reports an unexpected invariant violation.
+          sh run_all.sh --verify-digests 2>&1 | tee outputs/run_all.log
+      - name: Upload unedited logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-logs
+          path: scripts/outputs/
+          if-no-files-found: error
+  pages:
+    needs: assess
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
