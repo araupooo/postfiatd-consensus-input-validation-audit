@@ -21,20 +21,19 @@ jobs:
       # The pinned postfiatd checkout is NOT part of this repository.
       # Clone it next to the checkout of this repository at the same
       # relative path the reference logs were produced with
-      # (~/workspace/postfiatd-amendment/postfiatd on the author's
-      # machine), then check out the pinned commit
-      # 24c5487d9bfc99171380960e4eeb1543a724cfae. The rule harness takes
+      # (~/workspace/postfiatd-0085a1f on the author's machine), then
+      # check out the pinned commit
+      # 0085a1ff885d6a446369cf73a4430f75af22be55. The rule harness takes
       # --source <path>: without it, it defaults to
-      # ~/workspace/postfiatd-amendment/postfiatd. CI cannot fetch a
+      # ~/workspace/postfiatd-0085a1f. CI cannot fetch a
       # private fork; if the checkout is unavailable the rule-harness
       # section fails with exit 2 and the job fails -- by design, so a
       # missing source can never silently pass.
       - name: Clone pinned postfiatd checkout
         run: |
-          mkdir -p ~/workspace/postfiatd-amendment
-          git clone https://github.com/postfiatorg/postfiatd.git ~/workspace/postfiatd-amendment/postfiatd
-          git -C ~/workspace/postfiatd-amendment/postfiatd checkout 24c5487d9bfc99171380960e4eeb1543a724cfae
-          git -C ~/workspace/postfiatd-amendment/postfiatd rev-parse HEAD
+          git clone https://github.com/postfiatorg/postfiatd.git ~/workspace/postfiatd-0085a1f
+          git -C ~/workspace/postfiatd-0085a1f checkout 0085a1ff885d6a446369cf73a4430f75af22be55
+          git -C ~/workspace/postfiatd-0085a1f rev-parse HEAD
       - name: Run the suite (rule harness, threshold battery, fuzz models)
         run: |
           set -o pipefail
