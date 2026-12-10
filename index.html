@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Consensus Input-Validation Audit</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2em auto; padding: 0 1em; line-height: 1.5; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #ccc; padding: 0.4em 0.6em; text-align: left; }
+th { background: #f0f0f0; }
+.num { text-align: right; }
+.sev-high { color: #b00020; font-weight: bold; }
+.sev-medium { color: #8a5a00; font-weight: bold; }
+.sev-low { color: #555; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Consensus Input-Validation Audit</h1>
+<p>Amendment votes, transaction admission, and peer-message parsing in
+postfiatd — measured against the pinned checkout
+(<code>24c5487d9bfc99171380960e4eeb1543a724cfae</code>).</p>
+<h2>Headline numbers</h2>
+<table>
+<tr><th>Script</th><th>What it measures</th><th class="num">Checks passed</th><th class="num">Failed</th></tr>
+<tr><td>rule harness</td><td>59 source-level checks against the pinned checkout (amendment votes, tx admission, peer messages, consensus disputes)</td><td class="num">59</td><td class="num">0</td></tr>
+<tr><td>threshold battery</td><td>Post-fix amendment-majority arithmetic: floor(N*67/100), strict &gt;, N==1 keeps &gt;=; fork needs 7/10 where upstream needs 9/10; fork needs 24/35 where upstream needs 29/35</td><td class="num">17</td><td class="num">0</td></tr>
+<tr><td>fuzz model 1: amendment votes</td><td>20,000 seeded iterations; duplicate-count observations 15,119 — F-02 reproduced (one validator listing one amendment 24x passes it alone at N=35)</td><td class="num">reproduced</td><td class="num">0</td></tr>
+<tr><td>fuzz model 2: tx admission</td><td>20,000 seeded iterations; early-exit observations 1,202 — F-01 reproduced (later signer's authorization skipped)</td><td class="num">reproduced</td><td class="num">0</td></tr>
+<tr><td>fuzz model 3: peer messages</td><td>20,000 seeded iterations; no gate violations; max single-message hash count 100,000 with no count cap in source (F-05)</td><td class="num">clean</td><td class="num">0</td></tr>
+<tr><td><strong>Total</strong></td><td><strong><code>sh scripts/run_all.sh --verify-digests</code></strong></td><td class="num"><strong>76 + 3 models</strong></td><td class="num"><strong>0</strong></td></tr>
+</table>
+<h2>Findings</h2>
+<table>
+<tr><th>ID</th><th>Severity</th><th>Finding</th></tr>
+<tr><td>F-02</td><td class="sev-high">High</td><td>Duplicate amendment IDs in one validation count once per entry — a single compromised trusted validator can pass an amendment alone (24x at N=35).</td></tr>
+<tr><td>F-01</td><td class="sev-high">High (latent)</td><td><code>checkBatchSign</code> returns success inside the signer loop (Transactor.cpp:820); later signers' account/key authorization is never checked (their cryptographic signatures were already verified in preflight). Latent while <code>Batch</code> is unsupported — the same defect class as the February 2026 XRPL Batch disclosure.</td></tr>
+<tr><td>F-05</td><td class="sev-medium">Medium</td><td><code>TMHaveTransactions</code> iterates <code>hashes_size()</code> with no count cap; one 64&nbsp;MB message can force ~1.9M cache lookups.</td></tr>
+<tr><td>F-08</td><td class="sev-medium">Medium</td><td>Cluster-sourced transactions on a non-validator node skip <code>checkValidity</code> and are force-marked Valid (TRUSTED only for non-deferred messages; relay is conditional).</td></tr>
+<tr><td>F-06</td><td class="sev-medium">Medium</td><td>Post-fix threshold is 67/100 where upstream is 80/100; amendments activate at 7/10 instead of 9/10.</td></tr>
+<tr><td>F-03</td><td class="sev-medium">Medium (latent)</td><td><code>createDisputes</code> dereferences a <code>find()</code> result with no null check; the only guard is an assert that is a no-op when <code>NDEBUG</code> is defined.</td></tr>
+<tr><td>F-04</td><td class="sev-medium">Medium</td><td><code>XRPL_ASSERT</code> is plain C <code>assert</code> — a no-op in builds defining <code>NDEBUG</code> (CMake release builds do); whether the production deployment uses such a build was not verified.</td></tr>
+<tr><td>F-07</td><td class="sev-low">Low</td><td>Oversize manifest batches (101–500 entries, also bounded by 512&nbsp;KiB) and messages with malformed endpoints are accepted and only charged a resource fee.</td></tr>
+</table>
+<p>Full report: <a href="audit-report.md">audit-report.md</a>. Every claim maps to a script
++ unedited log line in <a href="claim-evidence-index.md">claim-evidence-index.md</a>. Decisions and
+limitations in <a href="integration-decision-record.md">integration-decision-record.md</a>. Reproduce from a
+fresh clone with the commands in <a href="fresh-clone-repro.md">fresh-clone-repro.md</a> — no
+credentials needed, standard library only. No live node was run; findings are source-level defects with
+model-level reproductions.</p>
+</body>
+</html>
